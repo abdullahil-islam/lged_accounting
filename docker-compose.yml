@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: odoo
+      POSTGRES_DB: postgres
+    volumes:
+      - odoo-db-data:/var/lib/postgresql/data
+
+  odoo:
+    # Requires a licensed Odoo 19 Enterprise source tree on the host, since
+    # Enterprise addons are not distributable and are not vendored in this
+    # repo. Point ODOO_ENTERPRISE_PATH (in a local .env file) at that
+    # checkout. See docs/DEVELOPMENT.md for setup details.
+    image: odoo:19
+    depends_on:
+      - db
+    ports:
+      - "8069:8069"
+    environment:
+      HOST: db
+      USER: odoo
+      PASSWORD: odoo
+    volumes:
+      - ./addons:/mnt/extra-addons/lged
+      - ${ODOO_ENTERPRISE_PATH:-./.odoo-enterprise-not-configured}:/mnt/extra-addons/enterprise
+      - odoo-web-data:/var/lib/odoo
+    command: >
+      odoo
+      --addons-path=/mnt/extra-addons/enterprise,/mnt/extra-addons/lged,/usr/lib/python3/dist-packages/odoo/addons
+
+volumes:
+  odoo-db-data:
+  odoo-web-data:

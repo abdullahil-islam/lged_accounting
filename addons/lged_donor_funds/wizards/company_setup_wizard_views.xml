@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lged_company_setup_wizard_form" model="ir.ui.view">
+        <field name="name">lged.company.setup.wizard.form</field>
+        <field name="model">lged.company.setup.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <p>
+                    Upload a CSV with columns <b>district_code</b>, <b>district_name</b>
+                    (one row per PIU). Each row creates a child company of the selected
+                    PMU company, with one bank journal per funder (ADB/IFAD/GON) if enabled.
+                </p>
+                <group>
+                    <field name="pmu_company_id"/>
+                    <field name="csv_file" filename="csv_filename"/>
+                    <field name="csv_filename" invisible="1"/>
+                    <field name="create_funder_journals"/>
+                    <field name="grant_user_ids" widget="many2many_tags"/>
+                </group>
+                <field name="result_message" invisible="not result_message" readonly="1"/>
+                <footer>
+                    <button name="action_import" string="Import" type="object" class="btn-primary"/>
+                    <button string="Close" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_lged_company_setup_wizard" model="ir.actions.act_window">
+        <field name="name">PIU Company Setup</field>
+        <field name="res_model">lged.company.setup.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

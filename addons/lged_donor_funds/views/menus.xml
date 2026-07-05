@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_lged_root" name="LGED Donor Funds" sequence="60"/>
+
+    <menuitem id="menu_lged_withdrawal_application" name="Withdrawal Applications"
+              parent="menu_lged_root" action="action_lged_withdrawal_application" sequence="10"/>
+
+    <menuitem id="menu_lged_fund_release" name="Fund Releases"
+              parent="menu_lged_root" action="action_lged_fund_release" sequence="20"/>
+
+    <menuitem id="menu_lged_configuration" name="Configuration"
+              parent="menu_lged_root" sequence="90"/>
+
+    <menuitem id="menu_lged_company_setup_wizard" name="PIU Company Setup"
+              parent="menu_lged_configuration" action="action_lged_company_setup_wizard" sequence="10"/>
+</odoo>

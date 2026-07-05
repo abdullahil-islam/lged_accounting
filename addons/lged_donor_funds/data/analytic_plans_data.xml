@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Global (cross-company) analytic plans: leaving company_id empty makes
+         these plans/accounts usable for reporting across the PMU company and
+         all 42 PIU companies, per the v19 multi-plan analytic distribution
+         model (a single journal line can carry both a Funder and a Project
+         tag independently). -->
+    <record id="analytic_plan_funder" model="account.analytic.plan">
+        <field name="name">Funder</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="analytic_plan_project" model="account.analytic.plan">
+        <field name="name">Project</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="analytic_account_funder_adb" model="account.analytic.account">
+        <field name="name">ADB</field>
+        <field name="plan_id" ref="analytic_plan_funder"/>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="analytic_account_funder_ifad" model="account.analytic.account">
+        <field name="name">IFAD</field>
+        <field name="plan_id" ref="analytic_plan_funder"/>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="analytic_account_funder_gon" model="account.analytic.account">
+        <field name="name">GON</field>
+        <field name="plan_id" ref="analytic_plan_funder"/>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lged_withdrawal_application_list" model="ir.ui.view">
+        <field name="name">lged.withdrawal.application.list</field>
+        <field name="model">lged.withdrawal.application</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="date"/>
+                <field name="company_id"/>
+                <field name="funder_analytic_account_id"/>
+                <field name="project_analytic_account_id"/>
+                <field name="requested_amount"/>
+                <field name="received_amount"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lged_withdrawal_application_form" model="ir.ui.view">
+        <field name="name">lged.withdrawal.application.form</field>
+        <field name="model">lged.withdrawal.application</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_submit" string="Submit to ADB" type="object"
+                            invisible="state != 'draft'" class="btn-primary"/>
+                    <button name="action_approve" string="Approve" type="object"
+                            invisible="state != 'submitted'" class="btn-primary"/>
+                    <button name="action_mark_funds_received" string="Mark Funds Received" type="object"
+                            invisible="state != 'approved'" class="btn-primary"/>
+                    <button name="action_reset_to_draft" string="Reset to Draft" type="object"
+                            invisible="state not in ('submitted', 'cancelled')"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state in ('cancelled', 'funds_received')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,funds_received"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="company_id"/>
+                            <field name="date"/>
+                            <field name="tranche"/>
+                        </group>
+                        <group>
+                            <field name="funder_analytic_account_id"/>
+                            <field name="project_analytic_account_id"/>
+                            <field name="currency_id"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="requested_amount"/>
+                        <field name="received_amount"/>
+                    </group>
+                    <field name="notes"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_lged_withdrawal_application" model="ir.actions.act_window">
+        <field name="name">Withdrawal Applications</field>
+        <field name="res_model">lged.withdrawal.application</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>
