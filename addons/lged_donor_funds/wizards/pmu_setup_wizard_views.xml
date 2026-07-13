@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lged_pmu_setup_wizard_form" model="ir.ui.view">
+        <field name="name">lged.pmu.setup.wizard.form</field>
+        <field name="model">lged.pmu.setup.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <p>
+                    One-time PMU configuration. Activates USD and BDT, creates
+                    <b>3 USD Designated Account</b> journals + GL accounts,
+                    <b>3 BDT Project Account</b> journals + GL accounts, and
+                    <b>3 Due-from-PIU</b> clearing accounts (one per funder).
+                    Also wires the Exchange Difference journal.
+                </p>
+                <p>
+                    Safe to rerun — anything already present is left alone.
+                </p>
+                <group>
+                    <field name="pmu_company_id"/>
+                </group>
+                <field name="result_message" invisible="not result_message" readonly="1"/>
+                <footer>
+                    <button name="action_configure" string="Configure PMU" type="object" class="btn-primary"/>
+                    <button string="Close" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_lged_pmu_setup_wizard" model="ir.actions.act_window">
+        <field name="name">PMU Company Setup</field>
+        <field name="res_model">lged.pmu.setup.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

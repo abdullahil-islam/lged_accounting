@@ -2,10 +2,10 @@ import base64
 import csv
 import io
 
-from odoo import api, fields, models
+from odoo import fields, models
 from odoo.exceptions import UserError
 
-FUNDER_CODES = ["ADB", "IFAD", "GON"]
+from .setup_helpers import FUNDER_CODES, setup_piu_funder_accounts
 
 
 class CompanySetupWizard(models.TransientModel):
@@ -20,9 +20,10 @@ class CompanySetupWizard(models.TransientModel):
     csv_file = fields.Binary(string="PIU List (CSV)", required=True)
     csv_filename = fields.Char(string="Filename")
     create_funder_journals = fields.Boolean(
-        string="Create funder bank journals", default=True,
-        help="For each PIU, create one bank journal per funder (ADB/IFAD/GON) "
-             "so project funds stay structurally segregated.",
+        string="Create funder accounts & journals", default=True,
+        help="For each PIU, create one BDT Project Account (journal + GL) per "
+             "funder (ADB/IFAD/GON) and the matching Due-to-PMU clearing "
+             "accounts, so project funds stay structurally segregated.",
     )
     grant_user_ids = fields.Many2many(
         "res.users", string="Grant access to these users",
@@ -58,7 +59,6 @@ class CompanySetupWizard(models.TransientModel):
         self.ensure_one()
         rows = self._parse_csv()
         Company = self.env["res.company"]
-        Journal = self.env["account.journal"]
 
         created, skipped = [], []
         for district_code, district_name in rows:
@@ -69,6 +69,9 @@ class CompanySetupWizard(models.TransientModel):
             )
             if existing:
                 skipped.append(company_name)
+                if self.create_funder_journals:
+                    # Idempotent: fills in anything missing on a prior PIU.
+                    setup_piu_funder_accounts(self.env, existing, district_code)
                 continue
 
             company = Company.create({
@@ -79,24 +82,20 @@ class CompanySetupWizard(models.TransientModel):
             created.append(company_name)
 
             if self.create_funder_journals:
-                for funder_code in FUNDER_CODES:
-                    Journal.with_company(company).create({
-                        "name": f"{district_code} {funder_code} A/C",
-                        "code": f"{district_code}{funder_code}"[:5].upper(),
-                        "type": "bank",
-                        "company_id": company.id,
-                    })
+                setup_piu_funder_accounts(self.env, company, district_code)
 
             if self.grant_user_ids:
                 self.grant_user_ids.write({"company_ids": [(4, company.id)]})
 
         self.result_message = self.env._(
             "Created %(created)s compan(y/ies): %(created_names)s.\n"
-            "Skipped %(skipped)s already-existing compan(y/ies): %(skipped_names)s.",
+            "Skipped %(skipped)s already-existing compan(y/ies): %(skipped_names)s.\n"
+            "Funder accounts configured for: %(funders)s.",
             created=len(created),
             created_names=", ".join(created) or "-",
             skipped=len(skipped),
             skipped_names=", ".join(skipped) or "-",
+            funders=", ".join(FUNDER_CODES),
         )
         return {
             "type": "ir.actions.act_window",

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lged_wa_receipt_wizard_form" model="ir.ui.view">
+        <field name="name">lged.wa.receipt.wizard.form</field>
+        <field name="model">lged.wa.receipt.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Confirm Fund Receipt from ADB">
+                <group>
+                    <group string="Withdrawal Application">
+                        <field name="withdrawal_application_id" readonly="1"/>
+                        <field name="currency_id" invisible="1"/>
+                    </group>
+                    <group string="Receipt Details">
+                        <field name="receipt_date"/>
+                        <field name="bank_journal_id"
+                               domain="[('type', '=', 'bank'), ('company_id', '=', withdrawal_application_id.company_id)]"/>
+                        <field name="received_amount"/>
+                        <field name="narration"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_confirm_receipt"
+                            string="Confirm Receipt &amp; Post Entry"
+                            type="object"
+                            class="btn-primary"/>
+                    <button string="Discard" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Server action that opens the wizard from the WA form button -->
+    <record id="action_lged_wa_receipt_wizard" model="ir.actions.act_window">
+        <field name="name">Confirm Fund Receipt</field>
+        <field name="res_model">lged.wa.receipt.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{
+            'default_withdrawal_application_id': active_id
+        }</field>
+    </record>
+</odoo>

@@ -1,3 +1,13 @@
+"""Phase 0 (skeleton) + Phase 2 (fund receipt) implementation.
+
+State machine:  draft → submitted → approved → funds_received (↔ cancelled)
+
+Phase 2 adds:
+  - move_id: link to the posted bank receipt journal entry created by the
+    WaReceiptWizard (replaces the old manual state-flip).
+  - action_open_receipt_wizard(): opens lged.wa.receipt.wizard in a dialog.
+"""
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
@@ -8,11 +18,18 @@ class WithdrawalApplication(models.Model):
     _inherit = ["mail.thread", "mail.activity.mixin"]
     _order = "date desc, id desc"
 
+    # ------------------------------------------------------------------ #
+    # Core fields                                                          #
+    # ------------------------------------------------------------------ #
+
     name = fields.Char(
         string="WA Reference", required=True, copy=False,
         default=lambda self: self.env["ir.sequence"].next_by_code("lged.withdrawal.application"),
     )
-    date = fields.Date(string="Application Date", required=True, default=fields.Date.context_today, tracking=True)
+    date = fields.Date(
+        string="Application Date", required=True,
+        default=fields.Date.context_today, tracking=True,
+    )
     company_id = fields.Many2one(
         "res.company", string="PMU Company", required=True,
         default=lambda self: self.env.company, tracking=True,
@@ -30,11 +47,32 @@ class WithdrawalApplication(models.Model):
         "res.currency", string="Currency", required=True,
         default=lambda self: self.env.ref("base.USD", raise_if_not_found=False),
     )
-    requested_amount = fields.Monetary(string="Requested Amount", required=True, currency_field="currency_id", tracking=True)
+    requested_amount = fields.Monetary(
+        string="Requested Amount", required=True,
+        currency_field="currency_id", tracking=True,
+    )
     received_amount = fields.Monetary(
         string="Received Amount", currency_field="currency_id", copy=False,
-        help="Filled in when the corresponding fund receipt is confirmed (Phase 2).",
+        help="Populated automatically when the receipt wizard posts the bank entry (Phase 2).",
     )
+
+    # ------------------------------------------------------------------ #
+    # Phase 2: bank receipt journal entry link                             #
+    # ------------------------------------------------------------------ #
+
+    move_id = fields.Many2one(
+        "account.move",
+        string="Bank Receipt Entry",
+        copy=False,
+        readonly=True,
+        help="The posted journal entry created when ADB's disbursement was "
+             "confirmed (Dr. Designated Account / Cr. Donor Advance Payable).",
+    )
+
+    # ------------------------------------------------------------------ #
+    # Workflow                                                             #
+    # ------------------------------------------------------------------ #
+
     state = fields.Selection(
         [
             ("draft", "Draft"),
@@ -46,6 +84,10 @@ class WithdrawalApplication(models.Model):
         string="Status", default="draft", copy=False, tracking=True,
     )
     notes = fields.Text(string="Notes")
+
+    # ------------------------------------------------------------------ #
+    # State-transition actions                                             #
+    # ------------------------------------------------------------------ #
 
     def action_submit(self):
         for wa in self:
@@ -65,11 +107,34 @@ class WithdrawalApplication(models.Model):
     def action_cancel(self):
         self.write({"state": "cancelled"})
 
-    def action_mark_funds_received(self):
-        # Phase 2 will replace this with an action that links to the actual
-        # bank receipt entry in the funder's Designated Account journal and
-        # computes received_amount from it instead of a manual state flip.
-        for wa in self:
-            if wa.state != "approved":
-                raise UserError(self.env._("Only approved Withdrawal Applications can be marked as funds received."))
-        self.write({"state": "funds_received"})
+    # ------------------------------------------------------------------ #
+    # Phase 2: open receipt wizard (replaces the old manual state flip)   #
+    # ------------------------------------------------------------------ #
+
+    def action_open_receipt_wizard(self):
+        """Open the WA Receipt Wizard to record the ADB disbursement."""
+        self.ensure_one()
+        if self.state != "approved":
+            raise UserError(
+                self.env._("Only Approved Withdrawal Applications can confirm a receipt.")
+            )
+        return {
+            "type": "ir.actions.act_window",
+            "name": "Confirm Fund Receipt",
+            "res_model": "lged.wa.receipt.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {"default_withdrawal_application_id": self.id},
+        }
+
+    def action_open_bank_receipt_move(self):
+        """Open the linked bank receipt journal entry (smart button)."""
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": "Bank Receipt Entry",
+            "res_model": "account.move",
+            "res_id": self.move_id.id,
+            "view_mode": "form",
+            "target": "current",
+        }

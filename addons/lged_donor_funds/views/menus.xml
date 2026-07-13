@@ -11,6 +11,9 @@
     <menuitem id="menu_lged_configuration" name="Configuration"
               parent="menu_lged_root" sequence="90"/>
 
+    <menuitem id="menu_lged_pmu_setup_wizard" name="PMU Company Setup"
+              parent="menu_lged_configuration" action="action_lged_pmu_setup_wizard" sequence="5"/>
+
     <menuitem id="menu_lged_company_setup_wizard" name="PIU Company Setup"
               parent="menu_lged_configuration" action="action_lged_company_setup_wizard" sequence="10"/>
 </odoo>

@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Global (cross-company) analytic plans: leaving company_id empty makes
-         these plans/accounts usable for reporting across the PMU company and
-         all 42 PIU companies, per the v19 multi-plan analytic distribution
-         model (a single journal line can carry both a Funder and a Project
-         tag independently). -->
+    <!-- Global (cross-company) analytic plans. In Odoo 19, account.analytic.plan
+         has no company_id — plans are inherently cross-company and scoping is
+         done per-applicability. Leaving applicability_ids empty keeps these
+         plans usable for reporting across the PMU company and all 42 PIU
+         companies, per the v19 multi-plan analytic distribution model (a
+         single journal line can carry both a Funder and a Project tag
+         independently). The analytic accounts below leave company_id blank
+         for the same reason. -->
     <record id="analytic_plan_funder" model="account.analytic.plan">
         <field name="name">Funder</field>
-        <field name="company_id" eval="False"/>
     </record>
 
     <record id="analytic_plan_project" model="account.analytic.plan">
         <field name="name">Project</field>
-        <field name="company_id" eval="False"/>
     </record>
 
     <record id="analytic_account_funder_adb" model="account.analytic.account">
@@ -29,6 +30,15 @@
 
     <record id="analytic_account_funder_gon" model="account.analytic.account">
         <field name="name">GON</field>
+        <field name="plan_id" ref="analytic_plan_funder"/>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <!-- GOB = Government of Bangladesh.  Used as the analytic tag on VAT and
+         AIT tax lines so government-funded tax obligations are tracked
+         separately from donor-funded project expenditure. -->
+    <record id="analytic_account_funder_gob" model="account.analytic.account">
+        <field name="name">GOB</field>
         <field name="plan_id" ref="analytic_plan_funder"/>
         <field name="company_id" eval="False"/>
     </record>

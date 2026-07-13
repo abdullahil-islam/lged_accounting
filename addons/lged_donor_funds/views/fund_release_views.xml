@@ -12,7 +12,9 @@
                 <field name="funder_analytic_account_id"/>
                 <field name="project_analytic_account_id"/>
                 <field name="amount"/>
-                <field name="state" widget="badge"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'confirmed'"
+                       decoration-danger="state == 'cancelled'"/>
             </list>
         </field>
     </record>
@@ -23,13 +25,45 @@
         <field name="arch" type="xml">
             <form>
                 <header>
-                    <button name="action_confirm" string="Confirm" type="object"
-                            invisible="state != 'draft'" class="btn-primary"/>
-                    <button name="action_cancel" string="Cancel" type="object"
-                            invisible="state != 'draft'"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed"/>
+                    <!-- Phase 3: posts real dual-entry journal entries -->
+                    <button name="action_confirm"
+                            string="Confirm &amp; Post Entries"
+                            type="object"
+                            invisible="state != 'draft'"
+                            class="btn-primary"/>
+                    <!-- Cancel works for both draft and confirmed (reversal) -->
+                    <button name="action_cancel"
+                            string="Cancel"
+                            type="object"
+                            invisible="state == 'cancelled'"
+                            confirm="Cancelling a confirmed release will reverse the posted journal entries. Proceed?"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,confirmed"/>
                 </header>
                 <sheet>
+                    <!-- Smart buttons: jump to each side's journal entry -->
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_pmu_move"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-university"
+                                invisible="not pmu_move_id"
+                                string="PMU Entry">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">PMU Entry</span>
+                            </div>
+                        </button>
+                        <button name="action_open_piu_move"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-building"
+                                invisible="not piu_move_id"
+                                string="PIU Entry">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">PIU Entry</span>
+                            </div>
+                        </button>
+                    </div>
                     <div class="oe_title">
                         <h1><field name="name" readonly="1"/></h1>
                     </div>
