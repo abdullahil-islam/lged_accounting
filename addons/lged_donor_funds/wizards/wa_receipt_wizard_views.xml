@@ -15,9 +15,16 @@
                         <field name="bank_journal_id"
                                domain="[('type', '=', 'bank'), ('company_id', '=', withdrawal_application_id.company_id)]"/>
                         <field name="received_amount"/>
+                        <field name="usd_bdt_rate"/>
                         <field name="narration"/>
                     </group>
                 </group>
+                <div class="alert alert-info" role="alert">
+                    <strong>Rate:</strong> enter the USD-&gt;BDT rate at which this USD
+                    is being converted to BDT. This rate is captured onto the resulting
+                    tranche and used forever after for FIFO valuation of BDT sourced
+                    from this receipt.
+                </div>
                 <footer>
                     <button name="action_confirm_receipt"
                             string="Confirm Receipt &amp; Post Entry"
@@ -29,7 +36,6 @@
         </field>
     </record>
 
-    <!-- Server action that opens the wizard from the WA form button -->
     <record id="action_lged_wa_receipt_wizard" model="ir.actions.act_window">
         <field name="name">Confirm Fund Receipt</field>
         <field name="res_model">lged.wa.receipt.wizard</field>

@@ -6,12 +6,16 @@
         <field name="arch" type="xml">
             <list>
                 <field name="name"/>
+                <field name="wa_type"/>
                 <field name="date"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
                 <field name="company_id"/>
                 <field name="funder_analytic_account_id"/>
                 <field name="project_analytic_account_id"/>
                 <field name="requested_amount"/>
                 <field name="received_amount"/>
+                <field name="usd_bdt_rate_at_receipt" optional="hide"/>
                 <field name="state" widget="badge"
                        decoration-success="state == 'funds_received'"
                        decoration-info="state in ('submitted', 'approved')"
@@ -36,12 +40,15 @@
                             type="object"
                             invisible="state != 'submitted'"
                             class="btn-primary"/>
-                    <!-- Phase 2: opens lged.wa.receipt.wizard dialog -->
                     <button name="action_open_receipt_wizard"
                             string="Confirm Fund Receipt"
                             type="object"
                             invisible="state != 'approved'"
                             class="btn-primary"/>
+                    <button name="action_recompute_replenishment"
+                            string="Recompute Amount"
+                            type="object"
+                            invisible="state != 'draft' or wa_type != 'replenishment'"/>
                     <button name="action_reset_to_draft"
                             string="Reset to Draft"
                             type="object"
@@ -54,17 +61,25 @@
                            statusbar_visible="draft,submitted,approved,funds_received"/>
                 </header>
                 <sheet>
-                    <!-- Smart button: jump to the bank receipt journal entry -->
                     <div class="oe_button_box" name="button_box">
                         <button name="action_open_bank_receipt_move"
                                 type="object"
                                 class="oe_stat_button"
                                 icon="fa-pencil-square-o"
                                 invisible="not move_id"
-                                string="Bank Receipt">
-                            <div class="o_field_widget o_stat_info">
-                                <span class="o_stat_text">Bank Receipt</span>
-                            </div>
+                                string="Bank Receipt"/>
+                        <button name="action_open_tranche"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-database"
+                                invisible="not tranche_id"
+                                string="BDT Tranche"/>
+                        <button name="action_open_consumptions"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-list-ol"
+                                invisible="wa_type != 'replenishment' or not consumption_count">
+                            <field name="consumption_count" widget="statinfo" string="Consumptions"/>
                         </button>
                     </div>
                     <div class="oe_title">
@@ -72,6 +87,8 @@
                     </div>
                     <group>
                         <group>
+                            <field name="wa_type"
+                                   readonly="state != 'draft'"/>
                             <field name="company_id"/>
                             <field name="date"/>
                             <field name="tranche"/>
@@ -82,14 +99,48 @@
                             <field name="currency_id"/>
                         </group>
                     </group>
-                    <group>
-                        <field name="requested_amount"/>
-                        <field name="received_amount" readonly="1"/>
+                    <group string="Coverage Period">
+                        <group>
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                        </group>
+                        <group>
+                            <field name="requested_amount"
+                                   readonly="wa_type == 'replenishment' and state == 'draft'"/>
+                            <field name="received_amount" readonly="1"/>
+                            <field name="usd_bdt_rate_at_receipt" readonly="1"
+                                   invisible="not usd_bdt_rate_at_receipt"/>
+                        </group>
                     </group>
                     <field name="notes"/>
                 </sheet>
                 <chatter/>
             </form>
+        </field>
+    </record>
+
+    <record id="view_lged_withdrawal_application_search" model="ir.ui.view">
+        <field name="name">lged.withdrawal.application.search</field>
+        <field name="model">lged.withdrawal.application</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="funder_analytic_account_id"/>
+                <field name="project_analytic_account_id"/>
+                <filter string="Advance" name="type_advance" domain="[('wa_type', '=', 'advance')]"/>
+                <filter string="Replenishment" name="type_replenishment" domain="[('wa_type', '=', 'replenishment')]"/>
+                <separator/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Submitted" name="submitted" domain="[('state', '=', 'submitted')]"/>
+                <filter string="Approved" name="approved" domain="[('state', '=', 'approved')]"/>
+                <filter string="Funds Received" name="funds_received" domain="[('state', '=', 'funds_received')]"/>
+                <group>
+                    <filter string="Type" name="group_type" context="{'group_by': 'wa_type'}"/>
+                    <filter string="Funder" name="group_funder" context="{'group_by': 'funder_analytic_account_id'}"/>
+                    <filter string="Project" name="group_project" context="{'group_by': 'project_analytic_account_id'}"/>
+                    <filter string="State" name="group_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
         </field>
     </record>
 

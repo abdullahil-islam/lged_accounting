@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lged_contract_list" model="ir.ui.view">
+        <field name="name">lged.contract.list</field>
+        <field name="model">lged.contract</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="company_id"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="project_analytic_account_id" optional="show"/>
+                <field name="bill_count" optional="hide"/>
+                <field name="total_billed" optional="hide"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'active'"
+                       decoration-info="state == 'draft'"
+                       decoration-danger="state == 'terminated'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lged_contract_form" model="ir.ui.view">
+        <field name="name">lged.contract.form</field>
+        <field name="model">lged.contract</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_activate"
+                            string="Activate"
+                            type="object"
+                            invisible="state != 'draft'"
+                            class="btn-primary"/>
+                    <button name="action_terminate"
+                            string="Terminate"
+                            type="object"
+                            invisible="state != 'active'"
+                            confirm="Terminate this contract? New bills will be blocked. Existing bills remain intact."/>
+                    <button name="action_reset_to_draft"
+                            string="Reset to Draft"
+                            type="object"
+                            invisible="state == 'draft'"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,active,terminated"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_bills"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-file-text-o">
+                            <field name="bill_count" widget="statinfo" string="Bills"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id"
+                                   readonly="state != 'draft'"/>
+                            <field name="company_id"
+                                   readonly="state != 'draft'"/>
+                            <field name="project_analytic_account_id"
+                                   options="{'no_create': True, 'no_open': True}"
+                                   readonly="state == 'terminated'"/>
+                        </group>
+                        <group>
+                            <field name="date_from" readonly="state == 'terminated'"/>
+                            <field name="date_to" readonly="state == 'terminated'"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="total_billed"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Funder Contributions" name="funder_contributions">
+                            <field name="funder_contribution_ids"
+                                   readonly="state == 'terminated'">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="funder_analytic_account_id"
+                                           options="{'no_create': True, 'no_open': True}"/>
+                                    <field name="percentage"/>
+                                </list>
+                            </field>
+                            <div class="alert alert-info" role="alert">
+                                Sum must equal <strong>100.00%</strong> to activate.
+                                A funder with <strong>0%</strong> is legal — it makes
+                                explicit that they do not contribute.
+                            </div>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_lged_contract_search" model="ir.ui.view">
+        <field name="name">lged.contract.search</field>
+        <field name="model">lged.contract</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="company_id"/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Active" name="active" domain="[('state', '=', 'active')]"/>
+                <filter string="Terminated" name="terminated" domain="[('state', '=', 'terminated')]"/>
+                <group>
+                    <filter string="Partner" name="group_partner"
+                            context="{'group_by': 'partner_id'}"/>
+                    <filter string="PIU Company" name="group_company"
+                            context="{'group_by': 'company_id'}"/>
+                    <filter string="State" name="group_state"
+                            context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lged_contract" model="ir.actions.act_window">
+        <field name="name">Contracts</field>
+        <field name="res_model">lged.contract</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_active': 1}</field>
+    </record>
+</odoo>

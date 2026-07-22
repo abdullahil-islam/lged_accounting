@@ -15,4 +15,20 @@
         <field name="padding">4</field>
         <field name="company_id" eval="False"/>
     </record>
+
+    <record id="seq_lged_contract" model="ir.sequence">
+        <field name="name">LGED Contract</field>
+        <field name="code">lged.contract</field>
+        <field name="prefix">CT/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_lged_bdt_tranche" model="ir.sequence">
+        <field name="name">LGED BDT Tranche</field>
+        <field name="code">lged.funder.bdt.tranche</field>
+        <field name="prefix">TR/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
 </odoo>

@@ -49,8 +49,11 @@ class FundRelease(models.Model):
     )
     withdrawal_application_id = fields.Many2one(
         "lged.withdrawal.application", string="Withdrawal Application",
-        domain="[('funder_analytic_account_id', '=', funder_analytic_account_id)]",
-        help="The originating WA that authorises this PMU→PIU transfer.",
+        domain="[('funder_analytic_account_id', '=', funder_analytic_account_id),"
+               " ('project_analytic_account_id', '=', project_analytic_account_id),"
+               " ('state', '=', 'funds_received')]",
+        help="The originating WA that authorises this PMU→PIU transfer. "
+             "Filtered to the same (funder, project) since Replenishment WAs are per-project.",
     )
     source_company_id = fields.Many2one(
         "res.company", string="From (PMU)", required=True,

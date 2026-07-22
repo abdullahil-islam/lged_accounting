@@ -1,18 +1,18 @@
-"""Phase 2 — ADB fund receipt confirmation wizard.
+"""Phase 2 (base) + Phase 4.5 (rate + tranche creation).
 
-When ADB disburses USD into a PMU Designated Account the user triggers this
-wizard from the Withdrawal Application form.  The wizard:
-
-1. Pre-fills the receiving bank journal (PMU {FUNDER} DA (USD)) and the
-   requested amount so the user only needs to confirm or override.
-2. Creates a posted journal entry:
-       Dr. USD Designated Account – {funder}   (109101/102/103)
-       Cr. Donor Advance Payable  – {funder}   (209101/102/103)
-   Both lines carry Funder + Project analytic tags.
-3. Writes move_id, received_amount and state='funds_received' on the WA.
+On confirmation the wizard:
+1. Posts a bank receipt entry Dr. USD Designated Account / Cr. Donor Advance
+   Payable, tagged Funder + Project.
+2. Creates a lged.funder.bdt.tranche capturing the user-entered
+   USD -> BDT rate, so future FIFO valuation uses this rate for BDT
+   sourced from this receipt.
+3. Writes move_id, tranche_id, usd_bdt_rate_at_receipt, received_amount,
+   state=funds_received on the WA.
+4. For Replenishment WAs, links the covered consumptions to this WA so
+   they cannot be double-counted by a future Replenishment.
 """
 
-from odoo import api, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 from .setup_helpers import (
@@ -32,44 +32,35 @@ class WaReceiptWizard(models.TransientModel):
     # ------------------------------------------------------------------ #
 
     withdrawal_application_id = fields.Many2one(
-        "lged.withdrawal.application",
-        string="Withdrawal Application",
-        required=True,
-        readonly=True,
+        "lged.withdrawal.application", string="Withdrawal Application",
+        required=True, readonly=True,
     )
     receipt_date = fields.Date(
-        string="Receipt Date",
-        required=True,
-        default=fields.Date.context_today,
+        string="Receipt Date", required=True, default=fields.Date.context_today,
     )
     currency_id = fields.Many2one(
-        "res.currency",
-        related="withdrawal_application_id.currency_id",
-        readonly=True,
-        string="Currency",
+        "res.currency", related="withdrawal_application_id.currency_id",
+        readonly=True, string="Currency",
     )
     received_amount = fields.Monetary(
-        string="Received Amount",
-        required=True,
+        string="Received Amount (USD)", required=True,
         currency_field="currency_id",
-        help="Actual USD amount credited to the Designated Account.  "
-             "Pre-filled from the WA's requested amount; adjust if ADB "
-             "disbursed a different figure.",
+        help="Actual USD amount credited to the Designated Account.",
+    )
+    usd_bdt_rate = fields.Float(
+        string="USD -> BDT Rate", required=True, digits=(12, 6),
+        help="Rate at which USD is being converted to BDT. Captured onto the "
+             "resulting tranche and used forever for FIFO valuation of BDT "
+             "sourced from this receipt.",
     )
     bank_journal_id = fields.Many2one(
-        "account.journal",
-        string="Designated Account Journal",
-        required=True,
-        help="The USD bank journal for this funder in the PMU company.  "
-             "Auto-populated from the WA's funder; change only if needed.",
+        "account.journal", string="Designated Account Journal", required=True,
+        help="The USD bank journal for this funder in the PMU company.",
     )
-    narration = fields.Char(
-        string="Entry Narration",
-        help="Optional free-text note posted on the journal entry.",
-    )
+    narration = fields.Char(string="Entry Narration")
 
     # ------------------------------------------------------------------ #
-    # Defaults / onchange                                                  #
+    # Onchange defaults                                                    #
     # ------------------------------------------------------------------ #
 
     @api.onchange("withdrawal_application_id")
@@ -78,7 +69,6 @@ class WaReceiptWizard(models.TransientModel):
         if not wa:
             return
         self.received_amount = wa.requested_amount
-        # Auto-locate the funder's USD DA journal in the PMU company.
         funder_code = wa.funder_analytic_account_id.name
         journal = self.env["account.journal"].with_company(wa.company_id).search(
             [
@@ -94,61 +84,54 @@ class WaReceiptWizard(models.TransientModel):
     # ------------------------------------------------------------------ #
 
     def action_confirm_receipt(self):
-        """Create the bank receipt journal entry and finalise the WA."""
         self.ensure_one()
         wa = self.withdrawal_application_id
 
         if wa.state != "approved":
-            raise UserError(
-                self.env._("Only Approved Withdrawal Applications can have a receipt confirmed.")
-            )
+            raise UserError(_("Only Approved Withdrawal Applications can have a receipt confirmed."))
+        if wa.wa_type == "direct":
+            raise UserError(_("Direct WAs are not supported yet (Phase 8)."))
+        if self.usd_bdt_rate <= 0:
+            raise UserError(_("USD -> BDT rate must be greater than zero."))
+        if self.received_amount <= 0:
+            raise UserError(_("Received amount must be greater than zero."))
 
         funder_code = wa.funder_analytic_account_id.name
         if funder_code not in FUNDER_CODES:
-            raise UserError(
-                self.env._("Unknown funder '%s'.  Expected one of: %s.", funder_code, ", ".join(FUNDER_CODES))
-            )
+            raise UserError(_(
+                "Unknown funder '%s'. Expected one of: %s.",
+                funder_code, ", ".join(FUNDER_CODES),
+            ))
 
         company = wa.company_id
 
         # --- Resolve GL accounts -------------------------------------------
         da_code = FUNDER_ACCOUNT_CODES["designated"][funder_code]
         adv_code = FUNDER_ACCOUNT_CODES["donor_advance"][funder_code]
-
         da_account = get_account_by_code(self.env, company, da_code)
         donor_advance_account = get_account_by_code(self.env, company, adv_code)
-
         if not da_account:
-            raise UserError(
-                self.env._(
-                    "USD Designated Account (%s) not found for company '%s'.  "
-                    "Please run the PMU Setup Wizard first.",
-                    da_code, company.name,
-                )
-            )
+            raise UserError(_(
+                "USD Designated Account (%s) not found for company '%s'. "
+                "Please run the PMU Setup Wizard first.",
+                da_code, company.name,
+            ))
         if not donor_advance_account:
-            raise UserError(
-                self.env._(
-                    "Donor Advance Payable account (%s) not found for company '%s'.  "
-                    "Please run the PMU Setup Wizard first.",
-                    adv_code, company.name,
-                )
-            )
-
+            raise UserError(_(
+                "Donor Advance Payable account (%s) not found for company '%s'. "
+                "Please run the PMU Setup Wizard first.",
+                adv_code, company.name,
+            ))
         if not self.bank_journal_id:
-            raise UserError(
-                self.env._("Please select the bank journal for the Designated Account.")
-            )
+            raise UserError(_("Please select the bank journal for the Designated Account."))
 
-        # --- Build analytic distribution (Odoo 19 multi-plan JSON field) ---
+        # --- Post the bank receipt entry -----------------------------------
         analytic_dist = build_analytic_distribution(
             wa.funder_analytic_account_id,
             wa.project_analytic_account_id,
         )
+        line_name = self.narration or f"ADB Fund Receipt - {funder_code} - {wa.name}"
 
-        line_name = self.narration or f"ADB Fund Receipt – {funder_code} – {wa.name}"
-
-        # --- Create and post the journal entry in PMU company context -------
         move_vals = {
             "move_type": "entry",
             "journal_id": self.bank_journal_id.id,
@@ -174,20 +157,35 @@ class WaReceiptWizard(models.TransientModel):
                 }),
             ],
         }
-
-        move = (
-            self.env["account.move"]
-            .sudo()
-            .with_company(company)
-            .create(move_vals)
-        )
+        move = self.env["account.move"].sudo().with_company(company).create(move_vals)
         move.action_post()
+
+        # --- Create the BDT tranche (Phase 4.5) ---------------------------
+        # NOTE: PMU is `company` here (WAs are created at PMU level and
+        # PMU.parent_id is False). If the receipt company is somehow a child,
+        # walk up to find the PMU root — should never happen but defensive.
+        pmu_company = company if not company.parent_id else company.parent_id
+        tranche = self.env["lged.funder.bdt.tranche"].sudo().create({
+            "funder_analytic_account_id": wa.funder_analytic_account_id.id,
+            "project_analytic_account_id": wa.project_analytic_account_id.id,
+            "pmu_company_id": pmu_company.id,
+            "receipt_date": self.receipt_date,
+            "usd_amount": self.received_amount,
+            "usd_bdt_rate": self.usd_bdt_rate,
+            "remaining_bdt": self.received_amount * self.usd_bdt_rate,
+            "source_wa_id": wa.id,
+        })
 
         # --- Update the WA --------------------------------------------------
         wa.write({
             "state": "funds_received",
             "received_amount": self.received_amount,
+            "usd_bdt_rate_at_receipt": self.usd_bdt_rate,
             "move_id": move.id,
+            "tranche_id": tranche.id,
         })
+
+        # --- For Replenishment: mark covered consumptions --------------------
+        wa._link_consumptions_to_this_wa()
 
         return {"type": "ir.actions.act_window_close"}

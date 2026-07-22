@@ -8,6 +8,18 @@
     <menuitem id="menu_lged_fund_release" name="Fund Releases"
               parent="menu_lged_root" action="action_lged_fund_release" sequence="20"/>
 
+    <menuitem id="menu_lged_contract" name="Contracts"
+              parent="menu_lged_root" action="action_lged_contract" sequence="30"/>
+
+    <menuitem id="menu_lged_fifo" name="FIFO Ledger"
+              parent="menu_lged_root" sequence="40"/>
+
+    <menuitem id="menu_lged_bdt_tranche" name="BDT Tranches"
+              parent="menu_lged_fifo" action="action_lged_bdt_tranche" sequence="10"/>
+
+    <menuitem id="menu_lged_bdt_consumption" name="Consumptions"
+              parent="menu_lged_fifo" action="action_lged_bdt_consumption" sequence="20"/>
+
     <menuitem id="menu_lged_configuration" name="Configuration"
               parent="menu_lged_root" sequence="90"/>
 

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!--
-        Phase 4: inject an "LGED Fund Tracking" tab into the standard
-        vendor bill form.  The tab is only visible when:
-          - move_type is 'in_invoice' or 'in_receipt' (vendor bill / receipt), AND
-          - lged_is_piu is True (the company is a PIU — has a parent company).
-
-        This keeps the form clean for non-PIU companies (PMU, other companies).
+        Phase 4.6: contract-driven LGED Fund Tracking tab on PIU vendor bills.
+        Visible when:
+          - move_type is 'in_invoice' or 'in_receipt', AND
+          - lged_is_piu is True.
+        Requires a lged_contract_id (active contract for this partner + PIU)
+        and a lged_project_id (defaulted from contract if it pins one).
     -->
     <record id="view_lged_account_move_vendor_bill_form" model="ir.ui.view">
         <field name="name">account.move.lged.vendor.bill.form</field>
@@ -14,43 +14,51 @@
         <field name="inherit_id" ref="account.view_move_form"/>
         <field name="arch" type="xml">
 
-            <!-- Hidden helper field injected just before the notebook tabs -->
             <xpath expr="//notebook" position="before">
-                <group invisible="1" class="o_lged_hidden_fields">
-                    <field name="lged_is_piu" invisible="1"/>
+                <group invisible="1">
+                    <field name="lged_is_piu"/>
+                    <field name="lged_project_locked"/>
                 </group>
             </xpath>
 
-            <!-- Inject LGED tab at the end of the notebook -->
             <xpath expr="//notebook" position="inside">
                 <page string="LGED Fund Tracking"
                       name="lged_fund_tracking"
                       invisible="move_type not in ('in_invoice', 'in_receipt') or not lged_is_piu">
                     <group>
-                        <group string="Donor Fund Details">
-                            <field name="lged_funder_id"
-                                   options="{'no_create': True, 'no_open': True}"/>
+                        <group string="Contract &amp; Project">
+                            <field name="lged_contract_id"
+                                   options="{'no_create': True}"
+                                   required="lged_is_piu and move_type in ('in_invoice','in_receipt')"/>
                             <field name="lged_project_id"
-                                   options="{'no_create': True, 'no_open': True}"/>
+                                   options="{'no_create': True, 'no_open': True}"
+                                   readonly="lged_project_locked"
+                                   required="lged_is_piu and move_type in ('in_invoice','in_receipt')"/>
                         </group>
-                        <div class="o_inner_group">
-                            <div class="o_horizontal_separator mt-4 mb-3 text-uppercase fw-bolder small">How this works</div>
-                            <div class="alert alert-info mb0" role="alert"
-                                 invisible="not lged_is_piu">
-                                <ul class="mb0">
-                                    <li>Select a <strong>Funder</strong> and
-                                        <strong>Project</strong> to tag this bill.</li>
-                                    <li>Both analytic tags are propagated to
-                                        <em>all</em> invoice lines when the bill
-                                        is confirmed.</li>
-                                    <li>When registering payment, choose the
-                                        matching <strong>{FUNDER} PA (BDT)</strong>
-                                        journal — payment will be blocked if the
-                                        journal does not match the funder.</li>
-                                </ul>
-                            </div>
-                        </div>
+                        <group string="Funder Split (from contract)"
+                               invisible="not lged_contract_id">
+                            <field name="lged_contract_id"
+                                   nolabel="1" widget="many2one_avatar"
+                                   options="{'no_open': True}"
+                                   readonly="1"/>
+                        </group>
                     </group>
+                    <div class="alert alert-info" role="alert">
+                        <strong>How this works:</strong>
+                        <ul class="mb-0">
+                            <li>Select an <strong>active contract</strong> for this
+                                partner + PIU. The funder split is defined on the contract
+                                and applied to every line on post.</li>
+                            <li>The vendor payable line is <strong>split into one
+                                line per non-zero funder</strong>, each carrying 100% of
+                                that funder's analytic.</li>
+                            <li>Each funder's payment must be registered from the
+                                <strong>matching funder's PA (BDT) journal</strong>,
+                                for exactly <em>bill_net &#215; funder_pct</em>.</li>
+                            <li>VAT and AIT lines are tagged <strong>GOB</strong>
+                                (paid to government, not funder-funded).</li>
+                        </ul>
+                    </div>
                 </page>
             </xpath>
 

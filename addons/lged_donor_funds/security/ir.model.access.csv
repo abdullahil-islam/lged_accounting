@@ -3,6 +3,14 @@ access_lged_withdrawal_application_manager,lged.withdrawal.application.manager,m
 access_lged_withdrawal_application_user,lged.withdrawal.application.user,model_lged_withdrawal_application,account.group_account_invoice,1,1,1,0
 access_lged_fund_release_manager,lged.fund.release.manager,model_lged_fund_release,account.group_account_manager,1,1,1,1
 access_lged_fund_release_user,lged.fund.release.user,model_lged_fund_release,account.group_account_invoice,1,0,0,0
+access_lged_contract_manager,lged.contract.manager,model_lged_contract,account.group_account_manager,1,1,1,1
+access_lged_contract_user,lged.contract.user,model_lged_contract,account.group_account_invoice,1,1,1,0
+access_lged_contract_funder_contribution_manager,lged.contract.funder.contribution.manager,model_lged_contract_funder_contribution,account.group_account_manager,1,1,1,1
+access_lged_contract_funder_contribution_user,lged.contract.funder.contribution.user,model_lged_contract_funder_contribution,account.group_account_invoice,1,1,1,0
+access_lged_funder_bdt_tranche_manager,lged.funder.bdt.tranche.manager,model_lged_funder_bdt_tranche,account.group_account_manager,1,0,0,0
+access_lged_funder_bdt_tranche_user,lged.funder.bdt.tranche.user,model_lged_funder_bdt_tranche,account.group_account_invoice,1,0,0,0
+access_lged_funder_bdt_consumption_manager,lged.funder.bdt.consumption.manager,model_lged_funder_bdt_consumption,account.group_account_manager,1,0,0,0
+access_lged_funder_bdt_consumption_user,lged.funder.bdt.consumption.user,model_lged_funder_bdt_consumption,account.group_account_invoice,1,0,0,0
 access_lged_company_setup_wizard_manager,lged.company.setup.wizard.manager,model_lged_company_setup_wizard,account.group_account_manager,1,1,1,1
 access_lged_pmu_setup_wizard_manager,lged.pmu.setup.wizard.manager,model_lged_pmu_setup_wizard,account.group_account_manager,1,1,1,1
 access_lged_wa_receipt_wizard_manager,lged.wa.receipt.wizard.manager,model_lged_wa_receipt_wizard,account.group_account_manager,1,1,1,1
